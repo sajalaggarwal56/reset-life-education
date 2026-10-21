@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const feelings = [
@@ -32,6 +33,7 @@ const factors = [
 ];
 
 export default function CheckInPage() {
+  const router = useRouter();
   const [feeling, setFeeling] = useState("");
   const [energy, setEnergy] = useState("");
   const [selectedFactors, setSelectedFactors] = useState<string[]>([]);
@@ -70,9 +72,7 @@ export default function CheckInPage() {
 
           <button
             className="checkin-primary-button"
-            onClick={() => {
-              window.location.href = "/student";
-            }}
+            onClick={() => router.push("/student")}
           >
             Back to your space
           </button>
@@ -87,9 +87,7 @@ export default function CheckInPage() {
         <header className="checkin-header">
           <button
             className="back-button"
-            onClick={() => {
-              window.location.href = "/student";
-            }}
+            onClick={() => router.push("/student")}
           >
             ← Back
           </button>
@@ -119,10 +117,11 @@ export default function CheckInPage() {
           <div className="choice-grid">
             {feelings.map((item) => (
               <button
-                key={item.label}
-                className={`choice-card ${
-                  feeling === item.label ? "selected" : ""
-                }`}
+              type="button"
+              key={item.label}
+              className={`choice-card ${
+                feeling === item.label ? "selected" : ""
+  }`}
                 onClick={() => setFeeling(item.label)}
               >
                 <span className="choice-emoji">{item.emoji}</span>
@@ -138,6 +137,7 @@ export default function CheckInPage() {
           <div className="energy-row">
             {energyLevels.map((level) => (
               <button
+                type="button"
                 key={level}
                 className={`energy-option ${
                   energy === level ? "selected" : ""
@@ -151,7 +151,7 @@ export default function CheckInPage() {
         </section>
 
         <section className="checkin-section">
-          <h2>What's affecting you today?</h2>
+          <h2>What&apos;s affecting you today?</h2>
 
           <p className="section-description">
             Choose anything that feels relevant. You can select more than one.
@@ -160,6 +160,7 @@ export default function CheckInPage() {
           <div className="factor-grid">
             {factors.map((factor) => (
               <button
+                type="button"
                 key={factor}
                 className={`factor-option ${
                   selectedFactors.includes(factor) ? "selected" : ""

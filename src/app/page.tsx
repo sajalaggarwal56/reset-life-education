@@ -1,8 +1,12 @@
+"use client";
+
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#F7FAF9] text-[#17332F]">
-      <section className="mx-auto flex min-h-screen max-w-6xl flex-col justify-center px-6 py-16 sm:px-10 lg:px-16">
-        <div className="mb-10 flex items-center gap-3">
+      <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-10 sm:px-10 lg:px-16">
+        <header className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F766E] text-lg font-semibold text-white">
             R
           </div>
@@ -13,72 +17,87 @@ export default function Home() {
             </p>
             <p className="text-sm text-[#52716B]">Education</p>
           </div>
-        </div>
+        </header>
 
-        <div className="max-w-3xl">
-          <p className="mb-5 text-sm font-medium uppercase tracking-[0.18em] text-[#0F766E]">
-            Student Wellbeing &amp; Voice Platform
+        <section className="mx-auto mt-20 w-full max-w-3xl text-center sm:mt-28">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0F766E]">
+            YOUR WELLBEING. YOUR VOICE. YOUR CAMPUS.
           </p>
 
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-            Your wellbeing.
-            <br />
-            Your voice.
-            <br />
-            Your campus.
+          <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl">
+            A better campus starts with being heard.
           </h1>
 
-          <p className="mt-7 max-w-2xl text-lg leading-8 text-[#52716B] sm:text-xl">
-            A privacy-first platform that helps students feel supported,
-            speak safely, and be heard — while helping institutions turn
-            student experiences into meaningful action.
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[#647D78]">
+            A private space for student wellbeing, a safer way to raise
+            concerns, and a better way for institutions to listen and act.
           </p>
 
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <button className="rounded-xl bg-[#0F766E] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#0B5F59]">
-              Get started
-            </button>
+          <h2 className="mt-12 text-xl font-semibold">
+            How would you like to continue?
+          </h2>
 
-            <button className="rounded-xl border border-[#C9D9D5] bg-white px-6 py-3.5 text-sm font-semibold text-[#24443F] transition hover:bg-[#F1F6F4]">
-              Learn more
-            </button>
+          <div className="mt-6 grid gap-5 text-left sm:grid-cols-2">
+            <Link
+              href="/student/login"
+              className="group rounded-2xl border border-[#CFE3DE] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-[#0F766E] hover:shadow-md"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF5F2] text-xl text-[#0F766E]">
+                S
+              </div>
+
+              <h3 className="mt-5 text-xl font-semibold">
+                I'm a Student
+              </h3>
+
+              <p className="mt-3 text-sm leading-6 text-[#647D78]">
+                Access your wellbeing tools, Speak Up, Student Voice, and
+                campus updates.
+              </p>
+
+              <p className="mt-6 text-sm font-semibold text-[#0F766E]">
+                Continue as student →
+              </p>
+            </Link>
+
+            <Link
+              href="/institution/login"
+              className="group rounded-2xl border border-[#CFE3DE] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-[#0F766E] hover:shadow-md"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF5F2] text-xl text-[#0F766E]">
+                I
+              </div>
+
+              <h3 className="mt-5 text-xl font-semibold">
+                I'm with an Institution
+              </h3>
+
+              <p className="mt-3 text-sm leading-6 text-[#647D78]">
+                Access authorized institution tools for case management,
+                student feedback, and campus action.
+              </p>
+
+              <p className="mt-6 text-sm font-semibold text-[#0F766E]">
+                Continue as institution →
+              </p>
+            </Link>
           </div>
-        </div>
 
-        <div className="mt-16 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#DCE8E5] bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-[#0F766E]">RE-SET</p>
-            <h2 className="mt-2 text-lg font-semibold">Take care of yourself.</h2>
-            <p className="mt-2 text-sm leading-6 text-[#647D78]">
-              Reflect, reset, and access support when you need it.
-            </p>
-          </div>
+          <p className="mt-8 text-xs leading-5 text-[#78908B]">
+            Choosing a role does not grant permissions. Access to student
+            records and institution tools must be verified securely.
+          </p>
+        </section>
 
-          <div className="rounded-2xl border border-[#DCE8E5] bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-[#0F766E]">SPEAK UP</p>
-            <h2 className="mt-2 text-lg font-semibold">
-              Something isn&apos;t right?
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-[#647D78]">
-              Raise concerns safely with privacy built into the process.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#DCE8E5] bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold text-[#0F766E]">STUDENT VOICE</p>
-            <h2 className="mt-2 text-lg font-semibold">
-              Your experience should count.
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-[#647D78]">
-              Share feedback throughout the year and help shape your campus.
-            </p>
-          </div>
-        </div>
-
-        <p className="mt-12 text-sm text-[#78908B]">
-          Your wellbeing. Your voice. Your campus.
-        </p>
-      </section>
+        <footer className="mt-auto border-t border-[#DCE8E5] pt-6 text-center sm:mt-20">
+          <p className="text-sm font-semibold text-[#52716B]">
+            Re-Set Life Education
+          </p>
+          <p className="mt-1 text-sm text-[#78908B]">
+            Your wellbeing. Your voice. Your campus.
+          </p>
+        </footer>
+      </div>
     </main>
   );
 }

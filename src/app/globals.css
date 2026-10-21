@@ -590,3 +590,353 @@ select:focus-visible {
     gap: 7px;
   }
 }
+
+/* =========================================================
+   RE-SET LIFE EDUCATION — DAILY CHECK-IN
+   ========================================================= */
+
+.checkin-page {
+  min-height: 100vh;
+  background: #f7faf9;
+  color: #17332f;
+}
+
+.checkin-container {
+  width: min(100% - 40px, 900px);
+  margin: 0 auto;
+  padding: 28px 0 64px;
+}
+
+/* Back button */
+
+.checkin-page > button,
+.checkin-back {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #167f78;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 20px;
+  transition: color 160ms ease;
+}
+
+.checkin-page > button:hover,
+.checkin-back:hover {
+  color: #0f625d;
+}
+
+/* Header */
+
+.checkin-header {
+  padding: 28px 0 42px;
+}
+
+.checkin-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 42px;
+}
+
+.checkin-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #12857e;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.checkin-brand-name {
+  color: #17332f;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.checkin-brand-subtitle {
+  margin-top: 2px;
+  color: #52716c;
+  font-size: 13px;
+}
+
+/* Main heading */
+
+.checkin-page h1 {
+  margin: 0 0 12px;
+  color: #17332f;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+}
+
+.checkin-page h2 {
+  margin: 0 0 10px;
+  color: #17332f;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.checkin-page p {
+  color: #58736f;
+  line-height: 1.65;
+}
+
+/* Sections */
+
+.checkin-section {
+  margin-top: 34px;
+}
+
+.checkin-section > p {
+  margin: 0 0 18px;
+  font-size: 15px;
+}
+
+/* Choice cards — feeling */
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.choice-card {
+  appearance: none;
+  min-height: 116px;
+  padding: 18px 12px;
+  border: 1px solid #d9e5e2;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #17332f;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 650;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.choice-card:hover {
+  transform: translateY(-2px);
+  border-color: #8fc9c3;
+  box-shadow: 0 8px 24px rgba(23, 51, 47, 0.07);
+}
+
+.choice-card.selected {
+  border-color: #12857e;
+  background: #eaf6f4;
+  box-shadow: 0 0 0 2px rgba(18, 133, 126, 0.12);
+}
+
+.choice-emoji {
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* Energy */
+
+.energy-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.energy-option {
+  appearance: none;
+  min-height: 62px;
+  border: 1px solid #d9e5e2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #31514c;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.energy-option:hover {
+  border-color: #8fc9c3;
+  transform: translateY(-1px);
+}
+
+.energy-option.selected {
+  border-color: #12857e;
+  background: #eaf6f4;
+  color: #0d6862;
+}
+
+/* Factors */
+
+.factor-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.factor-option {
+  appearance: none;
+  border: 1px solid #d9e5e2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #45635e;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.factor-option:hover {
+  border-color: #8fc9c3;
+}
+
+.factor-option.selected {
+  border-color: #12857e;
+  background: #eaf6f4;
+  color: #0d6862;
+}
+
+/* Footer / privacy */
+
+.checkin-footer {
+  margin-top: 42px;
+  padding-top: 26px;
+  border-top: 1px solid #dce7e4;
+}
+
+.checkin-footer p {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: #66807b;
+}
+
+/* Continue button */
+
+.checkin-primary-button {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 11px;
+  background: #12857e;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.checkin-primary-button:hover:not(:disabled) {
+  background: #0f746e;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(18, 133, 126, 0.18);
+}
+
+.checkin-primary-button:disabled {
+  background: #cbd9d6;
+  color: #718581;
+  cursor: not-allowed;
+}
+
+/* Completion/result state */
+
+.checkin-result {
+  max-width: 680px;
+  margin: 50px auto;
+  padding: 42px;
+  border: 1px solid #d9e5e2;
+  border-radius: 18px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(23, 51, 47, 0.06);
+}
+
+.checkin-result h1 {
+  font-size: 34px;
+  margin-bottom: 14px;
+}
+
+.checkin-result p {
+  max-width: 520px;
+  margin: 0 auto 24px;
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+  .checkin-container {
+    width: min(100% - 28px, 600px);
+    padding-top: 18px;
+  }
+
+  .checkin-header {
+    padding-bottom: 26px;
+  }
+
+  .checkin-brand {
+    margin-bottom: 30px;
+  }
+
+  .choice-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .choice-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .energy-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .checkin-page h1 {
+    font-size: 36px;
+  }
+
+  .checkin-result {
+    padding: 28px 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .choice-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .choice-card {
+    min-height: 100px;
+    padding: 14px 8px;
+  }
+
+  .choice-emoji {
+    font-size: 26px;
+  }
+
+  .factor-option {
+    padding: 9px 13px;
+  }
+}
