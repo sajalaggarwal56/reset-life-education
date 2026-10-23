@@ -32,26 +32,32 @@ export default function MoodAnalyticsPage() {
     async function fetchAnalytics() {
       try {
         let userId = "";
+        
+        // 1. Try to get logged-in Appwrite account
         try {
           const user = await account.get();
           userId = user.$id;
         } catch {
-          userId = localStorage.getItem("rsl_user_id") || "";
+          // 2. Fall back to browser local device ID
+          userId = typeof window !== "undefined" ? localStorage.getItem("rsl_user_id") || "" : "";
         }
 
-        const queries = [
-          Query.orderDesc("$createdAt"),
-          Query.limit(30),
-        ];
-
-        if (userId) {
-          queries.push(Query.equal("userId", userId));
+        // Critical privacy guard: If user is not identified, return empty
+        if (!userId) {
+          setCheckIns([]);
+          setLoading(false);
+          return;
         }
 
+        // Query strictly by the individual's userId
         const res = await databases.listDocuments(
           DATABASE_ID,
           COLLECTION_ID,
-          queries
+          [
+            Query.equal("userId", userId),
+            Query.orderDesc("$createdAt"),
+            Query.limit(30),
+          ]
         );
 
         setCheckIns(res.documents as unknown as CheckInDoc[]);
@@ -110,7 +116,7 @@ export default function MoodAnalyticsPage() {
         ) : totalEntries === 0 ? (
           <div style={{ background: "#ffffff", padding: "3.5rem 2rem", borderRadius: "16px", textAlign: "center", border: "1px solid #e2e8f0" }}>
             <h3 style={{ color: "#1e293b", marginBottom: "0.5rem", fontSize: "1.3rem" }}>No check-ins recorded yet</h3>
-            <p style={{ color: "#64748b", marginBottom: "1.5rem" }}>Complete your first daily check-in to start generating trends.</p>
+            <p style={{ color: "#64748b", marginBottom: "1.5rem" }}>Complete your first daily check-in to start generating personal trends.</p>
             <button
               onClick={() => router.push("/student/check-in")}
               style={{ background: "#0d9488", color: "#ffffff", border: "none", padding: "10px 22px", borderRadius: "8px", cursor: "pointer", fontWeight: 600 }}
