@@ -12,72 +12,11 @@ const starterPrompts = [
   "I'm tired of college routines",
 ];
 
-// Crisis safety keywords
-const crisisKeywords = [
-  "suicide",
-  "kill myself",
-  "hurt myself",
-  "end it all",
-  "don't want to live",
-  "want to die",
-  "hopeless",
-];
-
-// Contextual response patterns
-const patternReplies: { keywords: string[]; replies: string[] }[] = [
-  {
-    keywords: ["tired", "tires", "exhausted", "burnout", "routine", "college life", "drained", "boring", "resting a lot"],
-    replies: [
-      "The academic treadmill can feel relentless when every single day follows the exact same grind. When everything blurs together, it makes sense that you're feeling depleted. What is feeling like the heaviest part of your day right now?",
-      "Burnout usually sneaks in when we give more energy to our obligations than we have to spare. You don't have to push through today at 100%. What is one small expectation you could let go of for this evening?",
-      "Physical rest doesn't always equal mental rest. If your brain is constantly running through obligations, your body stays tired regardless. What's one thing you can put on pause for the rest of today?",
-    ],
-  },
-  {
-    keywords: ["exam", "test", "grade", "assignment", "deadline", "study", "academics"],
-    replies: [
-      "Academic deadlines have a way of making everything else in life feel high stakes. Take a second to remember that your worth isn't dictated by this semester's marks. Can we break whatever you're facing into just the very next 15-minute step?",
-      "It sounds like academic pressure is taking up a lot of mental space right now. When you feel ready, telling me what's due first can help take some of the weight off your chest.",
-    ],
-  },
-  {
-    keywords: ["alone", "lonely", "loneliness", "nobody", "isolated", "friend", "roommate", "girl", "relationship", "breakup"],
-    replies: [
-      "Feeling disconnected or lonely on campus is far more common than people let on, but that doesn't make it any easier to sit with. I'm glad you're talking here. Has something specific made you feel distant from people lately?",
-      "It takes real courage to acknowledge feeling isolated. You don't have to carry that silence alone today. Tell me whatever you'd like to share.",
-      "Carrying unresolved memories or missing someone creates an invisible exhaustion that can make everything else feel empty. Be gentle with yourself today.",
-    ],
-  },
-  {
-    keywords: ["anxious", "scared", "panic", "heart", "nervous", "worry", "stress"],
-    replies: [
-      "When anxiety takes over, the body often reacts before our thoughts can catch up. Let's ground right here for five seconds: feel your feet on the floor, unclench your teeth, and let your shoulders drop. You are safe in this minute.",
-      "Anxiety loves to convince us that everything needs solving right now. It doesn't. What feels like the most intimidating thought in your head at this moment?",
-    ],
-  },
-  {
-    keywords: ["insomnia", "fall asleep", "cant sleep", "can't sleep", "awake in bed", "tossing and turning"],
-    replies: [
-      "Racing thoughts when your body wants to sleep are so frustrating. Try not to fight being awake. Could you rest your eyes and simply listen to the quiet in the room without expecting yourself to fall asleep immediately?",
-      "When bedtime becomes stressful, stepping away from screens and taking five slow, deep exhalations can help ease physical tension.",
-    ],
-  },
-];
-
-const fallbackReplies = [
-  "I hear you. Sometimes it takes talking through the tangle of thoughts to understand what's really bothering us. Take your time — what else feels connected to this?",
-  "Thank you for sharing that with me. It makes sense why that would weigh on you. If you could pause everything for an hour, what do you feel your mind or body needs most?",
-  "I'm listening closely. You don't have to explain it perfectly or make sense to anyone else right now. Where do you feel this most — in your thoughts, your chest, or just general fatigue?",
-];
-
 export default function SLRPage() {
   const [messages, setMessages] = useState<{ sender: "slr" | "student"; text: string }[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // History ref to prevent repeating identical messages
-  const recentRepliesRef = useRef<string[]>([]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -87,48 +26,49 @@ export default function SLRPage() {
     scrollToBottom();
   }, [messages, isTyping]);
 
-  const generateSLRReply = (userText: string): string => {
-    const lower = userText.toLowerCase();
-
-    // 1. Safety check
-    if (crisisKeywords.some((word) => lower.includes(word))) {
-      return "I hear how much pain you're experiencing right now, and I want to make sure you're safe. SLR is an automated reflection tool, but please don't carry this alone. Please reach out right now to campus support or call/text 988 (or your local emergency helpline). There are people who want to listen and help you through this minute.";
-    }
-
-    // 2. Select candidates based on pattern matching
-    let candidates: string[] = [];
-    for (const group of patternReplies) {
-      if (group.keywords.some((kw) => lower.includes(kw))) {
-        candidates = [...candidates, ...group.replies];
-      }
-    }
-
-    if (candidates.length === 0) {
-      candidates = fallbackReplies;
-    }
-
-    // 3. Prevent duplicate consecutive replies
-    const freshOptions = candidates.filter((item) => !recentRepliesRef.current.includes(item));
-    const pool = freshOptions.length > 0 ? freshOptions : candidates;
-    const selected = pool[Math.floor(Math.random() * pool.length)];
-
-    recentRepliesRef.current = [...recentRepliesRef.current.slice(-3), selected];
-    return selected;
-  };
-
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
 
-    setMessages((prev) => [...prev, { sender: "student", text: trimmed }]);
+    const updatedMessages = [...messages, { sender: "student" as const, text: trimmed }];
+    setMessages(updatedMessages);
     setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const response = generateSLRReply(trimmed);
-      setMessages((prev) => [...prev, { sender: "slr", text: response }]);
+    try {
+      const res = await fetch("/api/slr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: updatedMessages }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        console.error("SLR API Error Response:", errJson || res.statusText);
+        setMessages((prev) => [
+          ...prev,
+          {
+            sender: "slr",
+            text: "I hear you, and I'm listening. Things might feel noisy or piled up right now. Take your time — what's feeling most on your mind?",
+          },
+        ]);
+        return;
+      }
+
+      const data = await res.json();
+      setMessages((prev) => [...prev, { sender: "slr", text: data.reply }]);
+    } catch (err) {
+      console.error("Network or fetch error:", err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "slr",
+          text: "I hear you. Sometimes it takes talking through the tangle of thoughts to understand what's really bothering us. Take your time — what else feels connected to this?",
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 900);
+    }
   };
 
   return (
@@ -184,7 +124,7 @@ export default function SLRPage() {
           </p>
         </section>
 
-        {/* Conversation */}
+        {/* Conversation Box */}
         <section className="mt-10 rounded-3xl border border-[#DCE8E5] bg-white shadow-sm">
 
           {/* Conversation header */}
@@ -227,7 +167,7 @@ export default function SLRPage() {
                       className={`max-w-[85%] rounded-2xl px-5 py-4 text-sm leading-6 ${
                         message.sender === "student"
                           ? "bg-[#0F766E] text-white"
-                          : "border border-[#DCE8E5] bg-[#F7FAF9] text-[#365650]"
+                          : "border border-[#DCE8E5] bg-[#F7FAF9] text-[#365650] whitespace-pre-line"
                       }`}
                     >
                       {message.text}
