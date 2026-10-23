@@ -1,21 +1,101 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Client, Databases, Query, Account } from "appwrite";
 
-const recentCheckIns = [
-  { day: "Today", feeling: "Doing well", energy: "Good" },
-  { day: "Yesterday", feeling: "Okay", energy: "Okay" },
-  { day: "Sep 30", feeling: "A little off", energy: "A little low" },
-  { day: "Sep 28", feeling: "Okay", energy: "Good" },
-  { day: "Sep 26", feeling: "Doing well", energy: "Good" },
-];
+const client = new Client()
+  .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "https://sgp.cloud.appwrite.io/v1")
+  .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "");
 
-const factors = [
-  { name: "Academics", count: 4 },
-  { name: "Sleep", count: 3 },
-  { name: "Career", count: 2 },
-  { name: "Exams", count: 2 },
-];
+const databases = new Databases(client);
+const account = new Account(client);
+
+const DATABASE_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || "reset-life-dev-db";
+const COLLECTION_ID = "daily_check_ins";
+
+interface CheckInDoc {
+  $id: string;
+  $createdAt: string;
+  feeling: string;
+  moodScore: number;
+  energy: string;
+  factors: string[];
+}
 
 export default function WellbeingPage() {
+  const [loading, setLoading] = useState(true);
+  const [checkIns, setCheckIns] = useState<CheckInDoc[]>([]);
+
+  useEffect(() => {
+    async function fetchWellbeingData() {
+      try {
+        let userId = "";
+        try {
+          const user = await account.get();
+          userId = user.$id;
+        } catch {
+          userId = typeof window !== "undefined" ? localStorage.getItem("rsl_user_id") || "" : "";
+        }
+
+        if (!userId) {
+          setCheckIns([]);
+          setLoading(false);
+          return;
+        }
+
+        const res = await databases.listDocuments(
+          DATABASE_ID,
+          COLLECTION_ID,
+          [
+            Query.equal("userId", userId),
+            Query.orderDesc("$createdAt"),
+            Query.limit(7),
+          ]
+        );
+
+        setCheckIns(res.documents as unknown as CheckInDoc[]);
+      } catch (err) {
+        console.error("Failed to load wellbeing data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchWellbeingData();
+  }, []);
+
+  // Compute Factors Frequency
+  const factorMap: { [key: string]: number } = {};
+  checkIns.forEach((item) => {
+    (item.factors || []).forEach((f) => {
+      factorMap[f] = (factorMap[f] || 0) + 1;
+    });
+  });
+
+  const computedFactors = Object.entries(factorMap)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const totalCheckIns = checkIns.length;
+  const topFactor = computedFactors.length > 0 ? computedFactors[0].name : null;
+
+  // Format date nicely: "Today", "Yesterday", or "Oct 23"
+  const formatDay = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const now = new Date();
+    const isToday = d.toDateString() === now.toDateString();
+    
+    const yesterday = new Date();
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday = d.toDateString() === yesterday.toDateString();
+
+    if (isToday) return "Today";
+    if (isYesterday) return "Yesterday";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+
   return (
     <main className="min-h-screen bg-[#F7FAF9] text-[#17332F]">
       <section className="mx-auto max-w-6xl px-6 py-8 sm:px-10 lg:px-16">
@@ -61,20 +141,26 @@ export default function WellbeingPage() {
           </p>
         </section>
 
-        {/* Gentle summary */}
+        {/* Gentle Dynamic summary */}
         <section className="mt-8 rounded-3xl border border-[#CFE3DE] bg-[#EAF5F2] p-7 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E]">
             A SMALL REFLECTION
           </p>
 
           <h2 className="mt-3 text-2xl font-semibold">
-            You&apos;ve been checking in fairly regularly.
+            {totalCheckIns >= 3
+              ? "You've been checking in fairly regularly."
+              : totalCheckIns > 0
+              ? "You've begun building a clear reflection habit."
+              : "Welcome to your reflection space."}
           </h2>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#52716B]">
-            Academic pressure has appeared in several of your recent
-            check-ins. Your energy has also been a little lower on some
-            of those days.
+            {topFactor
+              ? `${topFactor} has appeared in several of your recent check-ins. Taking a brief pause to process what is within your control can make things lighter.`
+              : totalCheckIns > 0
+              ? "Every check-in helps provide a clearer picture of your energy and daily patterns."
+              : "Complete your first check-in to start noticing trends in your mood and energy levels."}
           </p>
 
           <p className="mt-4 text-xs text-[#78908B]">
@@ -96,33 +182,50 @@ export default function WellbeingPage() {
             </div>
 
             <span className="hidden text-xs text-[#78908B] sm:block">
-              Last 7 days
+              Last 7 entries
             </span>
           </div>
 
           <div className="mt-7 space-y-3">
-            {recentCheckIns.map((item) => (
-              <div
-                key={item.day}
-                className="flex flex-col gap-3 rounded-2xl border border-[#E4ECEA] bg-[#FAFCFB] p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="text-sm font-semibold">
-                    {item.day}
-                  </p>
-
-                  <p className="mt-1 text-sm text-[#647D78]">
-                    {item.feeling}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#EAF5F2] px-3 py-1.5 text-xs font-medium text-[#0F766E]">
-                    {item.energy} energy
-                  </span>
-                </div>
+            {loading ? (
+              <p className="py-6 text-center text-sm text-[#78908B]">Loading your reflections...</p>
+            ) : checkIns.length === 0 ? (
+              <div className="py-6 text-center">
+                <p className="text-sm text-[#78908B]">No check-in entries found yet.</p>
+                <Link
+                  href="/student/check-in"
+                  className="mt-3 inline-block text-sm font-semibold text-[#0F766E] hover:underline"
+                >
+                  Complete your first check-in →
+                </Link>
               </div>
-            ))}
+            ) : (
+              checkIns.map((item) => (
+                <div
+                  key={item.$id}
+                  className="flex flex-col gap-3 rounded-2xl border border-[#E4ECEA] bg-[#FAFCFB] p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-semibold">
+                      {formatDay(item.$createdAt)}
+                    </p>
+
+                    <p className="mt-1 text-sm text-[#647D78]">
+                      {item.feeling}
+                      {item.factors && item.factors.length > 0 && (
+                        <span className="text-xs text-[#90A7A2]"> • {item.factors.join(", ")}</span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#EAF5F2] px-3 py-1.5 text-xs font-medium text-[#0F766E]">
+                      {item.energy} energy
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
@@ -139,28 +242,33 @@ export default function WellbeingPage() {
             </h2>
 
             <div className="mt-6 space-y-4">
-              {factors.map((factor) => (
-                <div key={factor.name}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">
-                      {factor.name}
-                    </span>
+              {computedFactors.length === 0 ? (
+                <p className="text-sm text-[#78908B]">No specific factors recorded yet.</p>
+              ) : (
+                computedFactors.map((factor) => {
+                  const percent = Math.min(Math.round((factor.count / Math.max(totalCheckIns, 1)) * 100), 100);
+                  return (
+                    <div key={factor.name}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">
+                          {factor.name}
+                        </span>
 
-                    <span className="text-xs text-[#78908B]">
-                      {factor.count} check-ins
-                    </span>
-                  </div>
+                        <span className="text-xs text-[#78908B]">
+                          {factor.count} {factor.count === 1 ? "check-in" : "check-ins"}
+                        </span>
+                      </div>
 
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EAF0EE]">
-                    <div
-                      className="h-full rounded-full bg-[#72A9A1]"
-                      style={{
-                        width: `${Math.min(factor.count * 20, 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EAF0EE]">
+                        <div
+                          className="h-full rounded-full bg-[#72A9A1] transition-all duration-300"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
