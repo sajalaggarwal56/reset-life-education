@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Client, Databases, ID, Account } from "appwrite";
 
 const feelings = [
-  { label: "Doing well", emoji: "😊" },
-  { label: "Okay", emoji: "🙂" },
-  { label: "A little off", emoji: "😐" },
-  { label: "Struggling", emoji: "😟" },
-  { label: "Having a difficult day", emoji: "😔" },
+  { label: "Doing well", emoji: "😊", score: 5 },
+  { label: "Okay", emoji: "🙂", score: 4 },
+  { label: "A little off", emoji: "😐", score: 3 },
+  { label: "Struggling", emoji: "😟", score: 2 },
+  { label: "Having a difficult day", emoji: "😔", score: 1 },
 ];
 
 const energyLevels = [
@@ -32,12 +33,25 @@ const factors = [
   "Something else",
 ];
 
+// Appwrite initialization
+const client = new Client()
+  .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "https://sgp.cloud.appwrite.io/v1")
+  .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "");
+
+const databases = new Databases(client);
+const account = new Account(client);
+
+const DATABASE_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || "reset-life-dev-db";
+const COLLECTION_ID = "daily_check_ins";
+
 export default function CheckInPage() {
   const router = useRouter();
   const [feeling, setFeeling] = useState("");
   const [energy, setEnergy] = useState("");
   const [selectedFactors, setSelectedFactors] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleFactor = (factor: string) => {
     setSelectedFactors((current) =>
@@ -45,6 +59,49 @@ export default function CheckInPage() {
         ? current.filter((item) => item !== factor)
         : [...current, factor]
     );
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      let userId = "anonymous";
+      try {
+        const user = await account.get();
+        userId = user.$id;
+      } catch {
+        const storedId = localStorage.getItem("rsl_user_id");
+        if (storedId) {
+          userId = storedId;
+        } else {
+          userId = "guest_" + Math.random().toString(36).substring(2, 9);
+          localStorage.setItem("rsl_user_id", userId);
+        }
+      }
+
+      const moodScore = feelings.find((f) => f.label === feeling)?.score || 3;
+
+      await databases.createDocument(
+        DATABASE_ID,
+        COLLECTION_ID,
+        ID.unique(),
+        {
+          userId,
+          feeling,
+          moodScore,
+          energy,
+          factors: selectedFactors,
+        }
+      );
+
+      setSubmitted(true);
+    } catch (err: any) {
+      console.error("Failed to save check-in:", err);
+      setError("Failed to save check-in. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -58,8 +115,7 @@ export default function CheckInPage() {
           <h1>Thanks for checking in.</h1>
 
           <p className="success-copy">
-            Taking a moment to notice how you are doing is already a useful
-            step.
+            Taking a moment to notice how you are doing is already a useful step.
           </p>
 
           <div className="checkin-reflection">
@@ -70,12 +126,21 @@ export default function CheckInPage() {
             </p>
           </div>
 
-          <button
-            className="checkin-primary-button"
-            onClick={() => router.push("/student")}
-          >
-            Back to your space
-          </button>
+          <div style={{ display: "flex", gap: "12px", marginTop: "1rem" }}>
+            <button
+              className="checkin-primary-button"
+              onClick={() => router.push("/student")}
+            >
+              Back to your space
+            </button>
+            <button
+              className="checkin-primary-button"
+              style={{ background: "#0f766e" }}
+              onClick={() => router.push("/student/mood-analytics")}
+            >
+              View Mood Report →
+            </button>
+          </div>
         </div>
       </main>
     );
@@ -106,9 +171,7 @@ export default function CheckInPage() {
 
           <h1>How are you doing today?</h1>
 
-          <p>
-            Take a moment. There is no right or wrong answer.
-          </p>
+          <p>Take a moment. There is no right or wrong answer.</p>
         </section>
 
         <section className="checkin-section">
@@ -117,11 +180,11 @@ export default function CheckInPage() {
           <div className="choice-grid">
             {feelings.map((item) => (
               <button
-              type="button"
-              key={item.label}
-              className={`choice-card ${
-                feeling === item.label ? "selected" : ""
-  }`}
+                type="button"
+                key={item.label}
+                className={`choice-card ${
+                  feeling === item.label ? "selected" : ""
+                }`}
                 onClick={() => setFeeling(item.label)}
               >
                 <span className="choice-emoji">{item.emoji}</span>
@@ -173,6 +236,12 @@ export default function CheckInPage() {
           </div>
         </section>
 
+        {error && (
+          <p style={{ color: "#ef4444", fontSize: "0.9rem", marginTop: "1rem" }}>
+            {error}
+          </p>
+        )}
+
         <div className="checkin-footer">
           <p>
             Your responses are personal and are not shared with your
@@ -181,10 +250,10 @@ export default function CheckInPage() {
 
           <button
             className="checkin-primary-button"
-            disabled={!feeling || !energy}
-            onClick={() => setSubmitted(true)}
+            disabled={!feeling || !energy || submitting}
+            onClick={handleSubmit}
           >
-            Continue
+            {submitting ? "Saving..." : "Continue"}
           </button>
         </div>
       </div>

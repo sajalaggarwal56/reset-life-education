@@ -67,12 +67,21 @@ export default function Home() {
               </p>
             </div>
 
-            <Link
-              href="/student/check-in"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B5F59]"
-            >
-              Check in
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
+              <Link
+                href="/student/mood-analytics"
+                className="inline-flex items-center justify-center rounded-xl border border-[#0F766E] bg-transparent px-5 py-3 text-sm font-semibold text-[#0F766E] transition hover:bg-[#0F766E]/10"
+              >
+                Mood Insights →
+              </Link>
+
+              <Link
+                href="/student/check-in"
+                className="inline-flex items-center justify-center rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B5F59]"
+              >
+                Check in
+              </Link>
+            </div>
 
           </div>
         </section>
