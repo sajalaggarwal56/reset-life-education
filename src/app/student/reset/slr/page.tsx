@@ -3,6 +3,20 @@
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 
+interface Hotline {
+  name: string;
+  number: string;
+  tollFree?: string;
+  available: string;
+}
+
+interface Message {
+  sender: "slr" | "student";
+  text: string;
+  isCrisis?: boolean;
+  hotlines?: Hotline[];
+}
+
 const starterPrompts = [
   "I'm feeling overwhelmed",
   "I can't focus",
@@ -13,7 +27,7 @@ const starterPrompts = [
 ];
 
 export default function SLRPage() {
-  const [messages, setMessages] = useState<{ sender: "slr" | "student"; text: string }[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -30,7 +44,7 @@ export default function SLRPage() {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
 
-    const updatedMessages = [...messages, { sender: "student" as const, text: trimmed }];
+    const updatedMessages: Message[] = [...messages, { sender: "student", text: trimmed }];
     setMessages(updatedMessages);
     setInput("");
     setIsTyping(true);
@@ -56,7 +70,15 @@ export default function SLRPage() {
       }
 
       const data = await res.json();
-      setMessages((prev) => [...prev, { sender: "slr", text: data.reply }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "slr",
+          text: data.reply,
+          isCrisis: data.isCrisis,
+          hotlines: data.hotlines,
+        },
+      ]);
     } catch (err) {
       console.error("Network or fetch error:", err);
       setMessages((prev) => [
@@ -140,7 +162,7 @@ export default function SLRPage() {
           </div>
 
           {/* Messages Container */}
-          <div className="min-h-[300px] max-h-[460px] overflow-y-auto px-6 py-7 sm:px-8">
+          <div className="min-h-[300px] max-h-[520px] overflow-y-auto px-6 py-7 sm:px-8">
             {messages.length === 0 ? (
               <div className="flex min-h-[230px] flex-col items-center justify-center text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF5F2] text-[#0F766E]">
@@ -156,24 +178,75 @@ export default function SLRPage() {
               </div>
             ) : (
               <div className="space-y-5">
-                {messages.map((message, index) => (
-                  <div
-                    key={index}
-                    className={`flex ${
-                      message.sender === "student" ? "justify-end" : "justify-start"
-                    }`}
-                  >
+                {messages.map((message, index) => {
+                  const isStudent = message.sender === "student";
+
+                  if (message.isCrisis) {
+                    return (
+                      <div key={index} className="flex justify-start">
+                        <div className="w-full max-w-2xl rounded-2xl border-2 border-red-200 bg-red-50/70 p-5 sm:p-6 text-[#17332F] shadow-sm">
+                          <div className="flex items-center gap-2.5 text-red-700">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-xs font-bold">!</span>
+                            <p className="text-sm font-bold uppercase tracking-wide">Immediate Safety & Support</p>
+                          </div>
+                          
+                          <p className="mt-3 text-sm leading-6 text-[#334155] whitespace-pre-line font-medium">
+                            {message.text}
+                          </p>
+
+                          {/* Quick action hotline buttons */}
+                          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <a
+                              href="tel:14416"
+                              className="flex items-center justify-between rounded-xl bg-red-600 px-4 py-3 text-white transition hover:bg-red-700 shadow-sm"
+                            >
+                              <div className="text-left">
+                                <p className="text-xs uppercase tracking-wider text-red-100">Tele-MANAS (24/7)</p>
+                                <p className="text-base font-bold">Call 14416</p>
+                              </div>
+                              <span className="text-lg">📞</span>
+                            </a>
+
+                            <a
+                              href="tel:18005990019"
+                              className="flex items-center justify-between rounded-xl border border-red-300 bg-white px-4 py-3 text-red-800 transition hover:bg-red-50 shadow-sm"
+                            >
+                              <div className="text-left">
+                                <p className="text-xs uppercase tracking-wider text-red-600">KIRAN Helpline</p>
+                                <p className="text-base font-bold">1800-599-0019</p>
+                              </div>
+                              <span className="text-lg">📞</span>
+                            </a>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between pt-2 text-[11px] text-[#64748B]">
+                            <span>Govt of India Free Multi-lingual Support</span>
+                            <a href="tel:112" className="font-semibold text-red-700 underline hover:text-red-900">
+                              Emergency Police/Medical: 112
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
                     <div
-                      className={`max-w-[85%] rounded-2xl px-5 py-4 text-sm leading-6 ${
-                        message.sender === "student"
-                          ? "bg-[#0F766E] text-white"
-                          : "border border-[#DCE8E5] bg-[#F7FAF9] text-[#365650] whitespace-pre-line"
-                      }`}
+                      key={index}
+                      className={`flex ${isStudent ? "justify-end" : "justify-start"}`}
                     >
-                      {message.text}
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-5 py-4 text-sm leading-6 ${
+                          isStudent
+                            ? "bg-[#0F766E] text-white"
+                            : "border border-[#DCE8E5] bg-[#F7FAF9] text-[#365650] whitespace-pre-line"
+                        }`}
+                      >
+                        {message.text}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {isTyping && (
                   <div className="flex justify-start">
