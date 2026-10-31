@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 interface ActionItem {
   id: string;
   title: string;
   category: string;
-  status: "Completed" | "In progress" | "Under review" | "Needs Attention";
+  status: string;
   description: string;
   source: string;
   owner: string;
@@ -15,151 +15,105 @@ interface ActionItem {
   notes: string;
 }
 
-const fallbackIssues: ActionItem[] = [
-  {
-    id: "issue-mess",
-    category: "HOSTEL & MESS",
-    title: "The food of the mess is of very poor quality.",
-    description: "Recurring feedback on hygiene, ingredient freshness, and dinner variety across campus hostels.",
-    status: "Under review",
-    source: "Student Voice (Direct Submission)",
-    owner: "Hostel Administration & Food Committee",
-    timeline: "Triage phase · Vendor contract review underway",
-    notes: "Checking oil quality, cleanliness logs, and weekly menu balance.",
-  },
-  {
-    id: "issue-workload",
-    category: "ACADEMIC EXPERIENCE",
-    title: "Academic workload and assessment pressure is compounding",
-    description: "Multiple departments have overlapping mid-term assessments and lab submissions in the same 48-hour window.",
-    status: "Needs Attention",
-    source: "Student Voice Pulse",
-    owner: "Dean of Academic Affairs",
-    timeline: "Academic calendar coordination meeting scheduled",
-    notes: "Proposing a 48-hour gap rule between major mid-term tests.",
-  },
-  {
-    id: "issue-wifi",
-    category: "CAMPUS FACILITIES",
-    title: "Hostel Wi-Fi latency and dead zones in residential blocks",
-    description: "Intermittent connection drops during evening hours impacting online coursework and project submissions.",
-    status: "In progress",
-    source: "Student Feedback",
-    owner: "Computer Center / IT Services",
-    timeline: "Hardware procurement phase · Deployment ETA 5 days",
-    notes: "Access points identified for Blocks 2, 4, and dining halls.",
-  },
-  {
-    id: "issue-counselling",
-    category: "STUDENT SUPPORT",
-    title: "Need for flexible campus counselling booking slots",
-    description: "Demand for confidential, off-hours appointments to fit around dense laboratory and lecture schedules.",
-    status: "Under review",
-    source: "SLR Triage Insights",
-    owner: "Student Wellness Cell",
-    timeline: "Proposal draft under Dean review",
-    notes: "Evaluating integration of evening virtual booking slots.",
-  },
-];
-
 export default function ActionCenterPage() {
-  const [actionsList, setActionsList] = useState<ActionItem[]>(fallbackIssues);
+  const [actionsList, setActionsList] = useState<ActionItem[]>([]);
   const [selectedAction, setSelectedAction] = useState<ActionItem | null>(null);
 
-  // Form states for Officer Workspace
-  const [editStatus, setEditStatus] = useState<"Completed" | "In progress" | "Under review" | "Needs Attention">("Under review");
+  // Modal Form States
+  const [editStatus, setEditStatus] = useState("Under review");
   const [editOwner, setEditOwner] = useState("");
   const [editTimeline, setEditTimeline] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [saving, setSaving] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
 
-  // Synchronize with shared issues on mount
-  useEffect(() => {
-    const stored = localStorage.getItem("rsl_shared_campus_issues");
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const mapped: ActionItem[] = parsed.map((item: any) => ({
-          id: item.id,
-          title: item.title,
-          category: item.category || "General Campus",
-          status: item.status || "Under review",
-          description: item.description,
-          source: item.source || "Student Voice",
-          owner: item.owner || "Campus Administrative Unit",
-          timeline: item.timeline || "Active investigation in progress",
-          notes: item.notes || "Recorded from campus feedback channels.",
-        }));
-        setActionsList(mapped);
-        return;
-      } catch (e) {
-        console.error(e);
+  const fetchIssues = useCallback(async () => {
+    try {
+      const res = await fetch("/api/campus-issues", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setActionsList(data);
       }
+    } catch (e) {
+      console.error("Failed to load actions from server:", e);
     }
-
-    setActionsList(fallbackIssues);
-    localStorage.setItem("rsl_shared_campus_issues", JSON.stringify(fallbackIssues));
   }, []);
+
+  useEffect(() => {
+    fetchIssues();
+  }, [fetchIssues]);
 
   const openActionModal = (action: ActionItem) => {
     setSelectedAction(action);
-    setEditStatus(action.status);
-    setEditOwner(action.owner);
-    setEditTimeline(action.timeline);
-    setEditNotes(action.notes);
+    setEditStatus(action.status || "Under review");
+    setEditOwner(action.owner || "");
+    setEditTimeline(action.timeline || "");
+    setEditNotes(action.notes || "");
     setSavedFeedback(false);
   };
 
-  const handleSaveActionUpdates = () => {
+  const handleSaveActionUpdates = async () => {
     if (!selectedAction) return;
+    setSaving(true);
 
-    const updatedList = actionsList.map((item) => {
-      if (item.id === selectedAction.id) {
-        return {
-          ...item,
+    try {
+      const res = await fetch("/api/campus-issues", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_status",
+          id: selectedAction.id,
           status: editStatus,
           owner: editOwner,
           timeline: editTimeline,
           notes: editNotes,
-        };
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.issues) {
+          setActionsList(data.issues);
+        }
+        setSelectedAction({
+          ...selectedAction,
+          status: editStatus,
+          owner: editOwner,
+          timeline: editTimeline,
+          notes: editNotes,
+        });
+        setSavedFeedback(true);
+        setTimeout(() => setSavedFeedback(false), 2500);
       }
-      return item;
-    });
-
-    setActionsList(updatedList);
-    // Persist directly to shared storage so student view reflects it instantly
-    localStorage.setItem("rsl_shared_campus_issues", JSON.stringify(updatedList));
-
-    setSelectedAction({
-      ...selectedAction,
-      status: editStatus,
-      owner: editOwner,
-      timeline: editTimeline,
-      notes: editNotes,
-    });
-
-    setSavedFeedback(true);
-    setTimeout(() => setSavedFeedback(false), 2500);
+    } catch (e) {
+      console.error("Failed to update status on server:", e);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Completed":
-        return "bg-[#EAF5F2] text-[#0F766E] border border-[#CFE3DE]";
-      case "In progress":
-        return "bg-blue-50 text-blue-700 border border-blue-200";
-      case "Needs Attention":
-        return "bg-amber-50 text-amber-800 border border-amber-200";
-      default:
-        return "bg-purple-50 text-purple-700 border border-purple-200";
+    const s = (status || "").toLowerCase().trim();
+    if (s === "completed") {
+      return "bg-[#EAF5F2] text-[#0F766E] border border-[#CFE3DE]";
     }
+    if (s === "in progress") {
+      return "bg-blue-50 text-blue-700 border border-blue-200";
+    }
+    if (s === "needs attention") {
+      return "bg-amber-50 text-amber-800 border border-amber-200";
+    }
+    return "bg-purple-50 text-purple-700 border border-purple-200";
   };
 
   // Live computed counters
   const totalActions = actionsList.length;
-  const inProgressCount = actionsList.filter((a) => a.status === "In progress").length;
-  const completedCount = actionsList.filter((a) => a.status === "Completed").length;
-  const reviewDueCount = actionsList.filter((a) => a.status === "Under review" || a.status === "Needs Attention").length;
+  const inProgressCount = actionsList.filter((a) => (a.status || "").toLowerCase() === "in progress").length;
+  const completedCount = actionsList.filter((a) => (a.status || "").toLowerCase() === "completed").length;
+  const reviewDueCount = actionsList.filter((a) => {
+    const s = (a.status || "").toLowerCase();
+    return s === "under review" || s === "needs attention";
+  }).length;
 
   return (
     <main className="min-h-screen bg-[#F7FAF9] text-[#17332F]">
@@ -233,7 +187,7 @@ export default function ActionCenterPage() {
           </div>
         </section>
 
-        {/* Matching Cases List */}
+        {/* Action List */}
         <section className="mt-12">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E]">
@@ -331,7 +285,7 @@ export default function ActionCenterPage() {
                   </label>
                   <select
                     value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value as any)}
+                    onChange={(e) => setEditStatus(e.target.value)}
                     className="mt-2 w-full rounded-xl border border-[#CFE3DE] bg-[#FCFEFD] px-4 py-2.5 font-medium text-[#17332F] outline-none focus:border-[#0F766E]"
                   >
                     <option value="Under review">Under review</option>
@@ -380,9 +334,9 @@ export default function ActionCenterPage() {
 
               <div className="mt-8 flex items-center justify-between border-t border-[#E7EFED] pt-5">
                 {savedFeedback ? (
-                  <span className="text-xs font-semibold text-[#0F766E]">✓ Updated! Reflected on student portal.</span>
+                  <span className="text-xs font-semibold text-[#0F766E]">✓ Updated globally on server!</span>
                 ) : (
-                  <span className="text-xs text-[#78908B]">Status changes sync to the student Community Pulse.</span>
+                  <span className="text-xs text-[#78908B]">Status changes sync to all student screens.</span>
                 )}
 
                 <div className="flex gap-3">
@@ -396,10 +350,11 @@ export default function ActionCenterPage() {
 
                   <button
                     type="button"
+                    disabled={saving}
                     onClick={handleSaveActionUpdates}
-                    className="rounded-xl bg-[#0F766E] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B5F59]"
+                    className="rounded-xl bg-[#0F766E] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B5F59] disabled:opacity-50"
                   >
-                    Save & Update Action
+                    {saving ? "Saving..." : "Save & Update Action"}
                   </button>
                 </div>
               </div>

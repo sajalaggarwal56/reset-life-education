@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export interface CampusIssue {
   id: string;
@@ -9,43 +9,8 @@ export interface CampusIssue {
   title: string;
   description: string;
   initialCount: number;
-  status: "Completed" | "In progress" | "Under review" | "Needs Attention";
+  status: string;
 }
-
-const defaultIssues: CampusIssue[] = [
-  {
-    id: "issue-mess",
-    category: "HOSTEL & MESS",
-    title: "The food of the mess is of very poor quality.",
-    description: "Recurring feedback on hygiene, ingredient freshness, and dinner variety across campus hostels.",
-    initialCount: 65,
-    status: "Under review",
-  },
-  {
-    id: "issue-workload",
-    category: "ACADEMIC EXPERIENCE",
-    title: "Academic workload and assessment pressure is compounding",
-    description: "Multiple departments have overlapping mid-term assessments and lab submissions in the same 48-hour window.",
-    initialCount: 142,
-    status: "Needs Attention",
-  },
-  {
-    id: "issue-wifi",
-    category: "CAMPUS FACILITIES",
-    title: "Hostel Wi-Fi latency and dead zones in residential blocks",
-    description: "Intermittent connection drops during evening hours impacting online coursework and project submissions.",
-    initialCount: 88,
-    status: "In progress",
-  },
-  {
-    id: "issue-counselling",
-    category: "STUDENT SUPPORT",
-    title: "Need for flexible campus counselling booking slots",
-    description: "Demand for confidential, off-hours appointments to fit around dense laboratory and lecture schedules.",
-    initialCount: 41,
-    status: "Under review",
-  },
-];
 
 const voiceOptions = [
   {
@@ -83,12 +48,32 @@ const voiceOptions = [
 ];
 
 export default function StudentVoicePage() {
-  const [topics, setTopics] = useState<CampusIssue[]>(defaultIssues);
+  const [topics, setTopics] = useState<CampusIssue[]>([]);
   const [supportedTopics, setSupportedTopics] = useState<string[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
 
-  const loadIssues = () => {
-    // 1. Load user upvotes
+  const fetchIssuesFromServer = useCallback(async () => {
+    try {
+      const res = await fetch("/api/campus-issues", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setTopics(data);
+        const countMap: Record<string, number> = {};
+        data.forEach((item: CampusIssue) => {
+          countMap[item.id] = item.initialCount || 1;
+        });
+        setCounts((prev) => ({ ...countMap, ...prev }));
+      }
+    } catch (e) {
+      console.error("Failed to fetch campus issues:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    // 1. Fetch live data from Server API
+    fetchIssuesFromServer();
+
+    // 2. Load user votes
     const savedVotes = localStorage.getItem("rsl_supported_topics");
     if (savedVotes) {
       try {
@@ -98,58 +83,10 @@ export default function StudentVoicePage() {
       }
     }
 
-    // 2. Load synced issues from shared storage
-    const storedIssues = localStorage.getItem("rsl_shared_campus_issues");
-    let activeList: CampusIssue[] = defaultIssues;
-
-    if (storedIssues) {
-      try {
-        const parsed = JSON.parse(storedIssues);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          activeList = parsed;
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    } else {
-      localStorage.setItem("rsl_shared_campus_issues", JSON.stringify(defaultIssues));
-    }
-
-    // Deduplicate items strictly by normalized title
-    const seenTitles = new Set<string>();
-    const uniqueList: CampusIssue[] = [];
-
-    for (const item of activeList) {
-      const normalized = (item.title || "").toLowerCase().trim();
-      if (!seenTitles.has(normalized)) {
-        seenTitles.add(normalized);
-        uniqueList.push(item);
-      }
-    }
-
-    setTopics(uniqueList);
-
-    const initialMap: Record<string, number> = {};
-    uniqueList.forEach((t) => {
-      initialMap[t.id] = t.initialCount || 1;
-    });
-    setCounts((prev) => ({ ...initialMap, ...prev }));
-  };
-
-  useEffect(() => {
-    loadIssues();
-
-    const handleStorageChange = () => {
-      loadIssues();
-    };
-
-    window.addEventListener("storage", handleStorageChange);
-    window.addEventListener("focus", handleStorageChange);
-    return () => {
-      window.removeEventListener("storage", handleStorageChange);
-      window.removeEventListener("focus", handleStorageChange);
-    };
-  }, []);
+    // Refresh when user navigates back to tab
+    window.addEventListener("focus", fetchIssuesFromServer);
+    return () => window.removeEventListener("focus", fetchIssuesFromServer);
+  }, [fetchIssuesFromServer]);
 
   const toggleSupport = (topicId: string) => {
     const isSupported = supportedTopics.includes(topicId);
@@ -178,7 +115,6 @@ export default function StudentVoicePage() {
     if (s === "needs attention") {
       return "bg-amber-50 text-amber-800 border border-amber-200";
     }
-    // "under review" or default
     return "bg-purple-50 text-purple-700 border border-purple-200";
   };
 
@@ -225,7 +161,7 @@ export default function StudentVoicePage() {
           </p>
         </section>
 
-        {/* Community Pulse: Shared Issues with Live Institution Sync */}
+        {/* Community Pulse */}
         <section className="mt-12 rounded-3xl border border-[#DCE8E5] bg-white p-7 shadow-sm sm:p-9">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#E7EFED] pb-6">
             <div>
