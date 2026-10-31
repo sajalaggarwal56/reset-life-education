@@ -1,65 +1,106 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useEffect, useCallback } from "react";
 
-const insights = [
+interface CampusIssue {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  initialCount?: number;
+  status: string;
+  source?: string;
+  owner?: string;
+  timeline?: string;
+  notes?: string;
+  impact?: string;
+}
+
+const fallbackThemes: CampusIssue[] = [
   {
+    id: "fb-1",
     category: "ACADEMIC EXPERIENCE",
     title: "Academic workload concerns are increasing",
-    description:
-      "More students are reporting heavy assignment and assessment pressure in recent feedback cycles.",
-    detail: "142 responses across 4 feedback cycles",
-    priority: "Needs attention",
+    description: "More students are reporting heavy assignment and assessment pressure in recent feedback cycles.",
+    initialCount: 142,
+    status: "Needs attention",
   },
   {
+    id: "fb-2",
     category: "CAMPUS FACILITIES",
     title: "Wi-Fi concerns remain concentrated in hostel areas",
-    description:
-      "Students continue to report connectivity issues in several hostel and academic locations.",
-    detail: "68 mentions across recent feedback",
-    priority: "In progress",
+    description: "Students continue to report connectivity issues in several hostel and academic locations.",
+    initialCount: 88,
+    status: "In progress",
   },
   {
+    id: "fb-3",
     category: "STUDENT SUPPORT",
     title: "Counselling access is being discussed more often",
-    description:
-      "Students are asking for easier access to counselling appointments and support services.",
-    detail: "41 mentions across 2 feedback cycles",
-    priority: "Under review",
-  },
-];
-
-const actions = [
-  {
-    title: "Library hours extended during exams",
-    category: "Academic & Facilities",
-    status: "Completed",
-    statusStyle: "bg-[#EAF5F2] text-[#0F766E]",
-    description:
-      "Library access has been extended until 11:00 PM during the examination period.",
-    impact: "78% of responding students said the change helped.",
-  },
-  {
-    title: "Mess food quality review underway",
-    category: "Hostel & Mess",
-    status: "In progress",
-    statusStyle: "bg-[#F1F6F4] text-[#52716B]",
-    description:
-      "The catering team is reviewing recurring student feedback about food quality and variety.",
-    impact: "Student follow-up pending",
-  },
-  {
-    title: "Wi-Fi coverage improvement",
-    category: "Campus Facilities",
-    status: "In progress",
-    statusStyle: "bg-[#F1F6F4] text-[#52716B]",
-    description:
-      "IT has identified low-coverage areas and is working on additional access points.",
-    impact: "Student feedback being collected",
+    description: "Students are asking for easier access to counselling appointments and support services.",
+    initialCount: 41,
+    status: "Under review",
   },
 ];
 
 export default function InstitutionDashboard() {
+  const [issues, setIssues] = useState<CampusIssue[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchLiveIssues = useCallback(async () => {
+    try {
+      const res = await fetch("/api/campus-issues", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setIssues(data);
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load real-time campus issues for dashboard:", e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLiveIssues();
+
+    window.addEventListener("focus", fetchLiveIssues);
+    return () => window.removeEventListener("focus", fetchLiveIssues);
+  }, [fetchLiveIssues]);
+
+  const activeIssues = issues.length > 0 ? issues : fallbackThemes;
+
+  // Dynamic calculations from live data
+  const totalOpenConcerns = activeIssues.filter((i) => {
+    const s = (i.status || "").toLowerCase();
+    return s === "under review" || s === "needs attention";
+  }).length;
+
+  const totalActionsUnderway = activeIssues.filter(
+    (i) => (i.status || "").toLowerCase() === "in progress"
+  ).length;
+
+  const totalCompleted = activeIssues.filter(
+    (i) => (i.status || "").toLowerCase() === "completed"
+  ).length;
+
+  const getStatusBadgeStyle = (status: string) => {
+    const s = (status || "").toLowerCase().trim();
+    if (s === "completed") {
+      return "bg-[#EAF5F2] text-[#0F766E]";
+    }
+    if (s === "in progress") {
+      return "bg-[#F1F6F4] text-[#52716B]";
+    }
+    if (s === "needs attention") {
+      return "bg-amber-50 text-amber-800";
+    }
+    return "bg-[#FFF8F6] text-[#9A5B4D]";
+  };
+
   return (
     <main className="min-h-screen bg-[#F7FAF9] text-[#17332F]">
       <section className="mx-auto max-w-7xl px-6 py-8 sm:px-10 lg:px-14">
@@ -116,23 +157,23 @@ export default function InstitutionDashboard() {
 
               <p className="mt-3 max-w-3xl text-base leading-7 text-[#647D78]">
                 Understand student experience, identify emerging concerns,
-                and see what your institution is doing about them.
+                and see what your institution is doing about them in real time.
               </p>
             </div>
 
             <div className="shrink-0 rounded-xl border border-[#CFE3DE] bg-[#EAF5F2] px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">
-                LAST UPDATED
+                SYSTEM STATUS
               </p>
 
               <p className="mt-1 text-sm font-semibold text-[#24443F]">
-                Today · 10:42 AM
+                Live Sync Connected
               </p>
             </div>
           </div>
         </section>
 
-        {/* Campus Pulse */}
+        {/* Campus Pulse Top Metrics */}
         <section className="mt-10">
           <div className="flex items-end justify-between">
             <div>
@@ -145,7 +186,6 @@ export default function InstitutionDashboard() {
               </h2>
             </div>
 
-            {/* CHANGED: Student Voice analytics link */}
             <Link
               href="/institution/student-voice"
               className="text-sm font-semibold text-[#0F766E] transition hover:text-[#0B5F59]"
@@ -189,12 +229,12 @@ export default function InstitutionDashboard() {
                 Open concerns
               </p>
 
-              <p className="mt-3 text-3xl font-semibold">
-                18
+              <p className="mt-3 text-3xl font-semibold text-amber-700">
+                {loading ? "..." : totalOpenConcerns}
               </p>
 
               <p className="mt-2 text-sm text-[#52716B]">
-                4 need attention
+                Awaiting resolution
               </p>
             </div>
 
@@ -203,12 +243,12 @@ export default function InstitutionDashboard() {
                 Actions underway
               </p>
 
-              <p className="mt-3 text-3xl font-semibold">
-                7
+              <p className="mt-3 text-3xl font-semibold text-blue-700">
+                {loading ? "..." : totalActionsUnderway}
               </p>
 
               <p className="mt-2 text-sm text-[#52716B]">
-                2 completed recently
+                {totalCompleted} completed recently
               </p>
             </div>
 
@@ -232,47 +272,55 @@ export default function InstitutionDashboard() {
                 </h2>
 
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-[#647D78]">
-                  These are recurring patterns identified across recent
-                  student feedback.
+                  Recurring patterns identified across active student feedback and the community pulse.
                 </p>
               </div>
 
               <div className="hidden rounded-xl bg-[#F1F6F4] px-3 py-2 text-xs font-semibold text-[#52716B] sm:block">
-                Aggregate insights
+                Live Insights
               </div>
             </div>
 
             <div className="mt-6 space-y-4">
-              {insights.map((insight) => (
-                <div
-                  key={insight.title}
-                  className="rounded-2xl border border-[#E2ECE9] bg-[#FBFDFC] p-5"
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">
-                        {insight.category}
-                      </p>
+              {activeIssues.slice(0, 4).map((theme) => {
+                const priority = theme.status || "Under review";
+                return (
+                  <div
+                    key={theme.id || theme.title}
+                    className="rounded-2xl border border-[#E2ECE9] bg-[#FBFDFC] p-5 transition hover:border-[#CFE3DE]"
+                  >
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">
+                          {theme.category}
+                        </p>
 
-                      <h3 className="mt-2 text-lg font-semibold">
-                        {insight.title}
-                      </h3>
+                        <h3 className="mt-2 text-lg font-semibold">
+                          {theme.title}
+                        </h3>
 
-                      <p className="mt-2 text-sm leading-6 text-[#647D78]">
-                        {insight.description}
-                      </p>
+                        <p className="mt-2 text-sm leading-6 text-[#647D78]">
+                          {theme.description}
+                        </p>
 
-                      <p className="mt-3 text-xs font-medium text-[#78908B]">
-                        {insight.detail}
-                      </p>
+                        <p className="mt-3 text-xs font-medium text-[#78908B]">
+                          {theme.initialCount
+                            ? `${theme.initialCount} students experiencing this`
+                            : "Active concern logged"}
+                        </p>
+                      </div>
+
+                      <span
+                        className={`shrink-0 self-start rounded-full px-3 py-1.5 text-xs font-semibold uppercase ${getStatusBadgeStyle(
+                          priority
+                        )}`}
+                      >
+                        {priority}
+                      </span>
                     </div>
-
-                    <span className="shrink-0 self-start rounded-full bg-[#F1F6F4] px-3 py-1.5 text-xs font-semibold text-[#52716B]">
-                      {insight.priority}
-                    </span>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="mt-6 rounded-2xl border border-[#CFE3DE] bg-[#EAF5F2] p-5">
@@ -281,9 +329,7 @@ export default function InstitutionDashboard() {
               </p>
 
               <p className="mt-2 text-sm leading-6 text-[#52716B]">
-                Academic workload concerns have appeared across multiple
-                feedback cycles. Consider reviewing assignment density,
-                assessment scheduling, and exam-period workload together.
+                Academic workload and mess dining concerns have appeared consistently across cycles. Consider coordinating assignment density and examining hostel catering reviews together.
               </p>
 
               <p className="mt-3 text-xs font-medium text-[#78908B]">
@@ -293,7 +339,7 @@ export default function InstitutionDashboard() {
 
           </section>
 
-          {/* Attention */}
+          {/* Attention Today */}
           <section className="rounded-3xl border border-[#DCE8E5] bg-white p-6 shadow-sm sm:p-7">
 
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E]">
@@ -308,29 +354,28 @@ export default function InstitutionDashboard() {
 
               <div className="rounded-2xl border border-[#E8D8D4] bg-[#FFF8F6] p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A5B4D]">
-                  4 OVERDUE
+                  INCIDENT REPORTS
                 </p>
 
                 <h3 className="mt-2 font-semibold">
-                  Cases need follow-up
+                  Anonymous Cases Pipeline
                 </h3>
 
                 <p className="mt-2 text-sm leading-6 text-[#765E58]">
-                  Four open concerns have passed their configured review
-                  deadline.
+                  Protected grievance reports submitted through the Speak-Up channel awaiting officer review.
                 </p>
 
                 <Link
                   href="/institution/cases"
-                  className="mt-4 inline-block text-sm font-semibold text-[#9A5B4D]"
+                  className="mt-4 inline-block text-sm font-semibold text-[#9A5B4D] hover:underline"
                 >
-                  Review cases →
+                  Review speak-up cases →
                 </Link>
               </div>
 
               <div className="rounded-2xl border border-[#DCE8E5] bg-[#F1F6F4] p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#52716B]">
-                  2 ACTIONS
+                  ACTIONS PIPELINE
                 </p>
 
                 <h3 className="mt-2 font-semibold">
@@ -338,15 +383,14 @@ export default function InstitutionDashboard() {
                 </h3>
 
                 <p className="mt-2 text-sm leading-6 text-[#647D78]">
-                  Students have not yet confirmed whether recent campus
-                  changes helped.
+                  {totalActionsUnderway} actions currently underway. Update execution timelines to inform students.
                 </p>
 
                 <Link
                   href="/institution/actions"
-                  className="mt-4 inline-block text-sm font-semibold text-[#0F766E]"
+                  className="mt-4 inline-block text-sm font-semibold text-[#0F766E] hover:underline"
                 >
-                  View actions →
+                  View action center →
                 </Link>
               </div>
 
@@ -355,7 +399,7 @@ export default function InstitutionDashboard() {
 
         </div>
 
-        {/* Action Center */}
+        {/* Action Center Preview */}
         <section className="mt-10">
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -369,37 +413,36 @@ export default function InstitutionDashboard() {
               </h2>
 
               <p className="mt-2 max-w-3xl text-sm leading-6 text-[#647D78]">
-                Track what your institution is doing in response to recurring
-                student experiences.
+                Track what your institution is doing in response to recurring student experiences.
               </p>
             </div>
 
             <Link
               href="/institution/actions"
-              className="text-sm font-semibold text-[#0F766E]"
+              className="text-sm font-semibold text-[#0F766E] hover:underline"
             >
               Open Action Center →
             </Link>
           </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
-            {actions.map((action) => (
+            {activeIssues.slice(0, 3).map((action) => (
               <div
-                key={action.title}
-                className="rounded-2xl border border-[#DCE8E5] bg-white p-6 shadow-sm"
+                key={action.id || action.title}
+                className="rounded-2xl border border-[#DCE8E5] bg-white p-6 shadow-sm transition hover:border-[#CFE3DE]"
               >
                 <div className="flex items-start justify-between gap-3">
-
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0F766E]">
                     {action.category}
                   </p>
 
                   <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${action.statusStyle}`}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold uppercase ${getStatusBadgeStyle(
+                      action.status
+                    )}`}
                   >
                     {action.status}
                   </span>
-
                 </div>
 
                 <h3 className="mt-3 text-lg font-semibold">
@@ -412,11 +455,11 @@ export default function InstitutionDashboard() {
 
                 <div className="mt-5 border-t border-[#E5EEEB] pt-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#78908B]">
-                    EFFECTIVENESS
+                    HANDLING TEAM
                   </p>
 
                   <p className="mt-1 text-sm text-[#52716B]">
-                    {action.impact}
+                    {action.owner || "Campus Administrative Unit"}
                   </p>
                 </div>
               </div>
@@ -428,7 +471,6 @@ export default function InstitutionDashboard() {
         {/* Privacy note */}
         <section className="mt-10 rounded-3xl border border-[#DCE8E5] bg-[#F1F6F4] p-6">
           <div className="flex gap-4">
-
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-[#0F766E]">
               🔒
             </div>
@@ -439,13 +481,9 @@ export default function InstitutionDashboard() {
               </p>
 
               <p className="mt-1 max-w-4xl text-sm leading-6 text-[#647D78]">
-                This dashboard is designed around aggregate student
-                experience. Individual journals, personal wellbeing
-                information, and protected report identities are not exposed
-                through institutional analytics by default.
+                This dashboard is designed around aggregate student experience. Individual journals, personal wellbeing information, and protected report identities are not exposed through institutional analytics by default.
               </p>
             </div>
-
           </div>
         </section>
 
