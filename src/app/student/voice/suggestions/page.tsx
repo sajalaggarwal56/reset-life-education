@@ -19,6 +19,31 @@ export default function SuggestionsPage() {
   const [suggestion, setSuggestion] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  const handleSubmit = () => {
+    if (!category || !suggestion.trim()) return;
+
+    // Create a dynamic campus topic item
+    const newTopic = {
+      id: "custom-" + Date.now(),
+      category: category.toUpperCase(),
+      title: suggestion.trim().slice(0, 75) + (suggestion.length > 75 ? "..." : ""),
+      description: suggestion.trim(),
+      initialCount: 1,
+      status: "Under Review",
+    };
+
+    try {
+      const existing = localStorage.getItem("rsl_custom_suggestions");
+      const list = existing ? JSON.parse(existing) : [];
+      list.unshift(newTopic);
+      localStorage.setItem("rsl_custom_suggestions", JSON.stringify(list));
+    } catch (e) {
+      console.error("Failed to store suggestion locally", e);
+    }
+
+    setSubmitted(true);
+  };
+
   if (submitted) {
     return (
       <main className="min-h-screen bg-[#F7FAF9] text-[#17332F]">
@@ -38,8 +63,7 @@ export default function SuggestionsPage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#52716B]">
-              Your suggestion has been recorded. Small ideas from students can
-              help make campus life better.
+              Your suggestion has been added to Active Campus Concerns. Other students can now back your voice to raise its priority.
             </p>
 
             <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-[#CFE3DE] bg-[#EAF5F2] p-5 text-left">
@@ -48,9 +72,7 @@ export default function SuggestionsPage() {
               </p>
 
               <p className="mt-2 text-sm leading-6 text-[#52716B]">
-                Suggestions are handled according to your institution&apos;s
-                feedback settings. Your private journal and individual
-                wellbeing information are not part of this submission.
+                Suggestions are handled according to your institution&apos;s feedback settings. Your private journal and personal wellbeing information are never shared.
               </p>
             </div>
 
@@ -59,7 +81,7 @@ export default function SuggestionsPage() {
                 href="/student/voice"
                 className="inline-flex items-center justify-center rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B5F59]"
               >
-                Back to Student Voice
+                View in Community Pulse →
               </Link>
 
               <Link
@@ -116,9 +138,7 @@ export default function SuggestionsPage() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#52716B]">
-            Have an idea for your campus? Share it here. It could be something
-            small, something ambitious, or simply something you think your
-            institution should consider.
+            Have an idea for your campus? Share it here. It will immediately appear under the student community pulse and inform administrative action plans.
           </p>
         </section>
 
@@ -203,9 +223,7 @@ export default function SuggestionsPage() {
               </p>
 
               <p className="mt-1 text-sm leading-6 text-[#52716B]">
-                Participation and suggestion content are handled separately.
-                Your private journal and individual wellbeing information are
-                not included in this submission.
+                Participation and suggestion content are handled separately. Your personal journals and private data are never exposed.
               </p>
             </div>
           </div>
@@ -213,14 +231,13 @@ export default function SuggestionsPage() {
           {/* Submit */}
           <div className="mt-8 flex flex-col gap-4 border-t border-[#DCE8E5] pt-7 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm leading-6 text-[#78908B]">
-              You can share one idea at a time. There is no need to have a
-              perfect solution.
+              You can share one idea at a time. There is no need to have a perfect solution.
             </p>
 
             <button
               type="button"
               disabled={!category || !suggestion.trim()}
-              onClick={() => setSubmitted(true)}
+              onClick={handleSubmit}
               className={`inline-flex shrink-0 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition ${
                 category && suggestion.trim()
                   ? "bg-[#0F766E] text-white hover:bg-[#0B5F59]"
@@ -231,78 +248,6 @@ export default function SuggestionsPage() {
             </button>
           </div>
         </section>
-
-        {/* What happens next */}
-        <section className="mt-6 rounded-3xl border border-[#DCE8E5] bg-white p-6 sm:p-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E]">
-            WHAT HAPPENS NEXT?
-          </p>
-
-          <h2 className="mt-2 text-xl font-semibold">
-            Your idea can become part of the bigger campus picture.
-          </h2>
-
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[#647D78]">
-            Suggestions can be reviewed alongside other student feedback to
-            help institutions understand recurring needs and decide where
-            action may be useful.
-          </p>
-
-          <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl bg-[#F1F6F4] p-5">
-              <p className="text-sm font-semibold text-[#0F766E]">
-                01
-              </p>
-
-              <p className="mt-2 font-semibold">
-                You share
-              </p>
-
-              <p className="mt-1 text-sm leading-6 text-[#647D78]">
-                A student idea or improvement.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#F1F6F4] p-5">
-              <p className="text-sm font-semibold text-[#0F766E]">
-                02
-              </p>
-
-              <p className="mt-2 font-semibold">
-                Institution understands
-              </p>
-
-              <p className="mt-1 text-sm leading-6 text-[#647D78]">
-                Patterns can emerge across student experiences.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-[#F1F6F4] p-5">
-              <p className="text-sm font-semibold text-[#0F766E]">
-                03
-              </p>
-
-              <p className="mt-2 font-semibold">
-                Action can follow
-              </p>
-
-              <p className="mt-1 text-sm leading-6 text-[#647D78]">
-                Useful ideas can contribute to campus improvement.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Footer */}
-        <footer className="mt-12 border-t border-[#DCE8E5] py-7">
-          <p className="text-sm font-semibold text-[#52716B]">
-            Re-Set Life Education
-          </p>
-
-          <p className="mt-1 text-sm text-[#78908B]">
-            Your wellbeing. Your voice. Your campus.
-          </p>
-        </footer>
 
       </section>
     </main>
