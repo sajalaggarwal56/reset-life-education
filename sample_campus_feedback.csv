@@ -1,0 +1,31 @@
+post_id,week,issue_text,upvotes,status
+1,Week 1,Hostel mess dal was watery and cold at dinner,18,Under Review
+2,Week 1,Wi-Fi keeps disconnecting in Block C 2nd floor,24,In Progress
+3,Week 1,No drinking water on 3rd floor cooler,31,Resolved
+4,Week 2,Too many assignments given in the same week,22,Under Review
+5,Week 2,Breakfast poha had no salt and tea was cold,14,Resolved
+6,Week 2,Ceiling fan in room 204 making loud noise,9,Resolved
+7,Week 3,Lab manual PDF uploaded very late before practical,27,In Progress
+8,Week 3,Hostel bathroom taps leaking continuously,19,In Progress
+9,Week 3,Feeling exhausted with back-to-back 8 AM classes,29,Under Review
+10,Week 4,Mid-sem exam datesheet clashes with lab viva,45,In Progress
+11,Week 4,Mess roti was undercooked during lunch,21,Resolved
+12,Week 4,Library reading room AC not working properly,33,Under Review
+13,Week 4,Stressed about completing syllabus before mid-sems,38,Under Review
+14,Week 5,Three lab evaluations scheduled in two days,52,In Progress
+15,Week 5,Night canteen closed early during exam week,41,Resolved
+16,Week 5,Not getting enough sleep due to exam pressure,47,Under Review
+17,Week 5,Wi-Fi speed too slow to submit online assignment,36,In Progress
+18,Week 6,Mess dinner menu repeated three times this week,16,Resolved
+19,Week 6,Projector in Lecture Hall 2 is very dim,12,In Progress
+20,Week 6,Feeling homesick and low after mid-sem results,25,Under Review
+21,Week 7,Corridor lights on 1st floor are flickering,11,Resolved
+22,Week 7,Attendance portal showing wrong lab attendance,28,In Progress
+23,Week 7,Hostel washing machine out of order since Monday,34,Under Review
+24,Week 8,Sessional exam grading rubric not shared clearly,19,Under Review
+25,Week 8,Dinner quality dropped again on Sunday,23,In Progress
+26,Week 8,Struggling to balance club work and studies,20,Under Review
+27,Week 9,End-sem practical schedule leaves zero study gap,49,Under Review
+28,Week 9,Overwhelmed with final project viva preparation,42,Under Review
+29,Week 9,Hot water geyser not working in morning,37,In Progress
+30,Week 9,Library closes too early during end-sem prep,44,Under Review
